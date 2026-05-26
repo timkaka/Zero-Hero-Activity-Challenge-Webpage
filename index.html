@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ZERO HERO 活動網頁</title>
+    <style>
+        /* 鎖定全螢幕高度，徹底禁止上下滑動滾條 */
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #f5f7fa;
+            font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+        }
+
+        /* 橫向排列 (Row)，讓按鈕和九宮格並排 */
+        body {
+            display: flex;
+            flex-direction: row;
+            justify-content: center;
+            align-items: center;
+            gap: 50px; /* 左邊按鈕與右邊九宮格的間距 */
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        /* 左側控制區 */
+        .control-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .game-title {
+            color: #2c3e50;
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-align: center;
+            line-height: 1.3;
+        }
+
+        .btn {
+            padding: 16px 45px;
+            font-size: 20px;
+            font-weight: bold;
+            color: white;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(46, 213, 115, 0.4);
+            background-color: #2ed573;
+            transition: transform 0.1s;
+            white-space: nowrap;
+        }
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        /* 右側九宮格區 */
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(3, 180px); /* 稍微放大寬度以適應寵物圖的寬比例 */
+            grid-gap: 15px;
+            perspective: 1500px;
+        }
+
+        /* 卡片本體 */
+        .card {
+            width: 180px;
+            height: 220px;
+            cursor: pointer;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 12px;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border: 3px solid #fff;
+            box-sizing: border-box;
+        }
+
+        /* 卡片背面（維持原本亮麗的爪子概念或紅色底） */
+        .card-back {
+            background: linear-gradient(135deg, #ffa502 0%, #ff7f50 100%); /* 換個更配寵物的暖橘色 */
+            color: white;
+            font-size: 3.5rem;
+            font-weight: bold;
+        }
+
+        /* 卡片正面 */
+        .card-front {
+            background-color: #fff;
+            transform: rotateY(180deg);
+            padding: 5px; /* 加點內部襯墊防止圖片貼邊 */
+        }
+
+        /* 【關鍵修正】卡片圖片：完整顯示不裁剪 */
+        .card-front img {
+            width: 100%;
+            height: 100%; /* 讓新圖片佔滿整張卡片（因為圖片自帶名牌） */
+            object-fit: contain; /* 【重要】改用 contain 確保圖片全部都能在框框顯示，絕不切圖 */
+            background-color: #fff;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="control-area">
+        <div class="game-title">ZERO HERO<br>活動挑戰</div>
+        <button class="btn" onclick="startDraw()">抽選對手</button>
+    </div>
+
+    <div class="grid-container" id="grid"></div>
+
+    <script>
+        // 對應你新上傳的 9 張寵物圖片。
+        // 請確保資料夾中的新圖片名字分別改成 1.jpg 到 9.jpg 喔！
+        const defaultPool = [
+            { img: "1.jpg" },
+            { img: "2.jpg" },
+            { img: "3.jpg" },
+            { img: "4.jpg" },
+            { img: "5.jpg" },
+            { img: "6.jpg" },
+            { img: "7.jpg" },
+            { img: "8.jpg" },
+            { img: "9.jpg" }
+        ];
+
+        const grid = document.getElementById('grid');
+
+        // 洗牌演算法
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function startDraw() {
+            grid.innerHTML = ''; 
+            const shuffledPool = shuffle([...defaultPool]);
+
+            shuffledPool.forEach((item) => {
+                const card = document.createElement('div');
+                card.className = 'card';
+
+                // 背面
+                const backFace = document.createElement('div');
+                backFace.className = 'card-face card-back';
+                backFace.textContent = '?';
+
+                // 正面
+                const frontFace = document.createElement('div');
+                frontFace.className = 'card-face card-front';
+
+                const img = document.createElement('img');
+                img.src = item.img;
+                img.alt = "神秘寵物";
+
+                frontFace.appendChild(img);
+                card.appendChild(backFace);
+                card.appendChild(frontFace);
+
+                card.addEventListener('click', function() {
+                    if (!card.classList.contains('flipped')) {
+                        card.classList.add('flipped');
+                    }
+                });
+
+                grid.appendChild(card);
+            });
+        }
+
+        // 行動端防誤觸縮放
+        document.addEventListener('touchstart', function (event) {
+            if (event.touches.length > 1) event.preventDefault();
+        }, { passive: false });
+
+        window.onload = startDraw;
+    </script>
+</body>
+</html>
